@@ -3,8 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
 <title>Catálogo Asesores</title>
-<!-- CATÁLOGO DE PROPIEDADES — ASESORES · v1.3 · Briad Group
+<!-- CATÁLOGO DE PROPIEDADES — ASESORES · v1.4 · Briad Group
+     v1.4b: en celular el detalle se cierra con "Cerrar ×", con "Volver al catálogo" o con el botón atrás del teléfono.
+     v1.4 (10/12/2026): venta y alquiler (filtro Operación, renta mensual, condiciones de alquiler). Oculto de buscadores.
      Lee los datos del script puente (Google Sheet). Para cambiar la fuente, editar CONFIG abajo. -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -29,7 +32,7 @@ button,input,select{font:inherit;color:inherit}
 .filters{display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:12px}
 .filters input,.filters select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
 .frow{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-@media(min-width:760px){.filters{grid-template-columns:2fr 1fr 1fr 1fr 1fr 1fr}.frow{display:contents}}
+@media(min-width:760px){.filters{grid-template-columns:2fr 1fr 1fr 1fr 1fr 1fr 1fr}.frow{display:contents}}
 .toggles{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
 .tg{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;cursor:pointer;font-size:13px}
 .tg.on{background:var(--hot);border-color:var(--hot);color:#fff}
@@ -47,6 +50,10 @@ button,input,select{font:inherit;color:inherit}
 .b{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:#fff;color:#1b1f24}
 .b.disp{background:#e3f4ea;color:#1e6b45}.b.res{background:#fff3dd;color:#8a5a00}.b.neg{background:var(--tint);color:var(--brand-dark)}
 .b.hot{background:var(--hot);color:#fff}
+.b.alq{background:#0E7C86;color:#fff}
+.alt{font-size:12px;color:var(--muted);font-weight:600}
+.rent{background:#e2f2f3;color:#0b5960;border-radius:10px;padding:10px 12px;font-weight:700;margin-bottom:8px}
+@media (prefers-color-scheme: dark){.rent{background:#163a3d;color:#bfe6e9}}
 .cb{padding:12px 14px 14px;display:flex;flex-direction:column;gap:4px}
 .code{font-size:12px;color:var(--muted)}
 .ttl{font-weight:700}
@@ -56,14 +63,18 @@ button,input,select{font:inherit;color:inherit}
 .com{font-size:12px;font-weight:700;color:var(--accent)}
 .state{text-align:center;padding:50px 10px;color:var(--muted)}
 /* modal */
-.mod{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;display:none;align-items:flex-end;justify-content:center}
+.mod{position:fixed;inset:0;height:100%;background:rgba(0,0,0,.55);z-index:20;display:none;align-items:flex-end;justify-content:center}
 .mod.open{display:flex}
 @media(min-width:760px){.mod{align-items:center}}
-.sheet{background:var(--card);width:100%;max-width:880px;max-height:94vh;overflow:auto;border-radius:16px 16px 0 0}
+.sheet{background:var(--card);width:100%;max-width:880px;max-height:88vh;max-height:88dvh;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:16px 16px 0 0;padding-bottom:env(safe-area-inset-bottom)}
 @media(min-width:760px){.sheet{border-radius:16px}}
 .sh-top{position:sticky;top:0;background:var(--card);display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);z-index:2}
 .sh-top h2{font-size:16px;margin:0;flex:1}
-.x{border:0;background:var(--chip);border-radius:8px;width:34px;height:34px;cursor:pointer;font-size:18px}
+.x{border:0;background:var(--chip);border-radius:10px;min-width:44px;height:44px;padding:0 12px;cursor:pointer;font-size:15px;font-weight:700;display:inline-flex;align-items:center;gap:6px;flex:none}
+.x b{font-size:22px;line-height:1}
+.sh-close{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:none}
+.sh-close button{width:100%;min-height:48px;border:0;border-radius:10px;background:var(--brand);color:#fff;font-weight:700;font-size:15px;cursor:pointer}
+@media(max-width:759px){.sh-close{display:block}}
 .gal-main{aspect-ratio:4/3;background:var(--chip);display:flex;align-items:center;justify-content:center;color:var(--muted)}
 .gal-main img{width:100%;height:100%;object-fit:contain;background:#000}
 .thumbs{display:flex;gap:6px;overflow-x:auto;padding:8px 16px}
@@ -130,6 +141,8 @@ button,input,select{font:inherit;color:inherit}
       <select id="fZona"><option value="">Zona</option></select>
       <select id="fMon"><option value="">Moneda</option></select>
     </div>
+    <div class="frow">
+    <select id="fOp"><option value="">Operación</option><option>Venta</option><option>Alquiler</option></select>
     <select id="fOrd">
       <option value="">Ordenar</option>
       <option value="pa">Precio: menor a mayor</option>
@@ -137,6 +150,7 @@ button,input,select{font:inherit;color:inherit}
       <option value="aa">Área: menor a mayor</option>
       <option value="ad">Área: mayor a menor</option>
     </select>
+    </div>
   </div>
   <div class="toggles">
     <button class="tg" id="tOpp">🔥 Solo oportunidades</button>
@@ -167,7 +181,8 @@ var DATA = [], FOTOS = {}, FILTRO_OPP = false, ACTUAL = 0;
 var USADOS = ['Código','Segmento','Categoría','Estado','Tipo de oferta','Zona / Distrito','Urbanización / Asociación',
  'Dirección exacta','Referencia','Link Maps','Área terreno (m²)','Frente (m)','Fondo (m)','Moneda','Precio comercial','Precio límite (hasta / base)',
  'Comisión tipo','% comisión','Regla de negociación','Condiciones del trato','Tipo de trato','Vencimiento contrato',
- 'Situación legal','Documentación','Copy redes sociales','tieneFotos','caracteristicas'];
+ 'Situación legal','Documentación','Copy redes sociales','tieneFotos','caracteristicas',
+ 'Operación','Renta mensual','Garantía (meses)','Adelanto (meses)','Contrato mínimo (meses)','Mantenimiento (alquiler)','Amoblado','Disponible desde'];
 
 function $(id){return document.getElementById(id)}
 // Tamaño de imagen según la pantalla (más nítido en celulares de alta resolución)
@@ -183,6 +198,14 @@ function pct(v){var n=num(v);if(n==null)return v||'';if(n<=1)n=n*100;return (Mat
 function med(p){var f=num(p['Frente (m)']),d=num(p['Fondo (m)']);if(f==null&&d==null)return '';var x=function(n){return n==null?'?':(Math.round(n*100)/100).toLocaleString('en-US')};return x(f)+' × '+x(d)+' m'}
 function zona(p){return p['Zona / Distrito']||p['Urbanización / Asociación']||''}
 function isOpp(p){return /oportunidad/i.test(p['Tipo de oferta']||'')}
+/* Venta / alquiler */
+function op(p){return p['Operación']||'Venta'}
+function esAlq(p){return /alquiler/i.test(op(p))}
+function esVta(p){return op(p)!=='Alquiler'}
+function renta(p){return p['Renta mensual']?money(p['Renta mensual'],p['Moneda'])+' /mes':'Renta por definir'}
+function precioTxt(p){return esVta(p)?money(p['Precio comercial'],p['Moneda']):renta(p)}
+function precioNum(p){return num(esVta(p)?p['Precio comercial']:p['Renta mensual'])||0}
+function meses(v){var n=num(v);return n==null?'':n+(n===1?' mes':' meses')}
 function toast(t){var e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(function(){e.style.display='none'},2600)}
 function badgeEstado(s){var c=s==='Disponible'?'disp':s==='Reservado'?'res':s==='En negociación'?'neg':'';return s?'<span class="b '+c+'">'+esc(s)+'</span>':''}
 
@@ -205,14 +228,14 @@ function llenarFiltros(){opciones($('fSeg'),'Segmento');opciones($('fCat'),'Cate
 
 /* ---------- listado ---------- */
 function filtrados(){
-  var q=$('q').value.trim().toLowerCase(),s=$('fSeg').value,c=$('fCat').value,z=$('fZona').value,m=$('fMon').value,o=$('fOrd').value;
+  var q=$('q').value.trim().toLowerCase(),s=$('fSeg').value,c=$('fCat').value,z=$('fZona').value,m=$('fMon').value,o=$('fOrd').value,fo=$('fOp').value;
   var r=DATA.filter(function(p){
     if(s&&p['Segmento']!==s)return false;if(c&&p['Categoría']!==c)return false;
-    if(z&&zona(p)!==z)return false;if(m&&p['Moneda']!==m)return false;if(FILTRO_OPP&&!isOpp(p))return false;
+    if(z&&zona(p)!==z)return false;if(m&&p['Moneda']!==m)return false;if(FILTRO_OPP&&!isOpp(p))return false;if(fo==='Venta'&&!esVta(p))return false;if(fo==='Alquiler'&&!esAlq(p))return false;
     if(q){var t=[p['Código'],p['Zona / Distrito'],p['Urbanización / Asociación'],p['Referencia'],p['Categoría'],p['Dirección exacta']].join(' ').toLowerCase();if(t.indexOf(q)<0)return false}
     return true});
-  var key=o[0]==='p'?'Precio comercial':'Área terreno (m²)',dir=o[1]==='d'?-1:1;
-  if(o)r.sort(function(a,b){return((num(a[key])||0)-(num(b[key])||0))*dir});
+  var dir=o[1]==='d'?-1:1;
+  if(o)r.sort(function(a,b){return(o[0]==='p'?precioNum(a)-precioNum(b):(num(a['Área terreno (m²)'])||0)-(num(b['Área terreno (m²)'])||0))*dir});
   return r;
 }
 function render(){
@@ -222,11 +245,11 @@ function render(){
     var c=esc(p['Código']);
     return '<article class="card" data-c="'+c+'">'+
       '<div class="ph" id="ph-'+c+'">'+(p.tieneFotos?'Cargando foto…':'Sin fotos aún')+
-        '<div class="badges">'+badgeEstado(p['Estado'])+(isOpp(p)?'<span class="b hot">🔥 '+esc(p['Tipo de oferta'].replace(/oportunidad\s*[–-]\s*/i,''))+'</span>':'')+'</div></div>'+
+        '<div class="badges">'+badgeEstado(p['Estado'])+(esAlq(p)?'<span class="b alq">'+(esVta(p)?'Venta o alquiler':'Alquiler')+'</span>':'')+(isOpp(p)?'<span class="b hot">🔥 '+esc(p['Tipo de oferta'].replace(/oportunidad\s*[–-]\s*/i,''))+'</span>':'')+'</div></div>'+
       '<div class="cb"><span class="code">'+c+' · '+esc(p['Categoría']||p['Segmento']||'')+'</span>'+
       '<span class="ttl">'+esc(p['Urbanización / Asociación']||zona(p)||'Sin ubicación')+'</span>'+
       '<span class="zone">'+esc(p['Zona / Distrito']||'')+'</span>'+
-      '<span class="price">'+money(p['Precio comercial'],p['Moneda'])+'</span>'+
+      '<span class="price">'+precioTxt(p)+'</span>'+(esVta(p)&&esAlq(p)?'<span class="alt">o alquiler '+renta(p)+'</span>':'')+
       '<div class="meta">'+((med(p)||area(p['Área terreno (m²)']))?'<span>📐 '+[med(p),area(p['Área terreno (m²)'])].filter(Boolean).join(' · ')+'</span>':'')+
       (p['Comisión tipo']?'<span class="com">'+(p['Comisión tipo']==='Porcentaje'?'Comisión '+pct(p['% comisión']):'Comisión: diferencia')+'</span>':'')+'</div></div></article>';
   }).join('');
@@ -250,18 +273,21 @@ function abrir(c){
   var otros='';Object.keys(p).forEach(function(k){if(USADOS.indexOf(k)<0&&p[k]!==''&&p[k]!=null)otros+=kv(k,esc(p[k]))});
   var dv=diasA(p['Vencimiento contrato']);
   var html=
-  '<div class="sh-top"><h2>'+esc(c)+' · '+esc(p['Categoría']||'')+'</h2><button class="x" onclick="cerrar()" aria-label="Cerrar">×</button></div>'+
+  '<div class="sh-top"><h2>'+esc(c)+' · '+esc(p['Categoría']||'')+'</h2><button class="x" id="bX" aria-label="Cerrar detalles">Cerrar <b>×</b></button></div>'+
   '<div class="gal-main" id="gMain">'+(p.tieneFotos?'Cargando fotos…':'Esta propiedad aún no tiene fotos')+'</div>'+
   '<div class="thumbs" id="gThumbs"></div>'+
   '<div class="actions">'+(p.tieneFotos?'<button class="btn pri" id="bAll">⬇ Descargar todas las fotos</button><button class="btn sec" id="bOne">⬇ Esta foto</button>':'')+
     '<button class="btn sec" id="bPdf">🖨 Ficha PDF</button>'+
     (p['Link Maps']?'<a class="btn sec" target="_blank" rel="noopener" href="'+esc(p['Link Maps'])+'">📍 Ver en Maps</a>':'')+'</div>'+
-  '<div class="sec-b"><h3>Precio y negociación</h3>'+
+  (esVta(p)?'<div class="sec-b"><h3>Precio y negociación</h3>'+
     (p['Regla de negociación']?'<div class="rule">'+esc(p['Regla de negociación'])+'</div>':'')+
     '<div class="kv">'+kv('Precio comercial','<b>'+money(p['Precio comercial'],p['Moneda'])+'</b>')+
     kv(p['Comisión tipo']==='Diferencia'?'Precio BASE':'Negociable HASTA',p['Precio límite (hasta / base)']?money(p['Precio límite (hasta / base)'],p['Moneda']):'')+
     kv('Tipo de comisión',esc(p['Comisión tipo']||''))+kv('% comisión',p['Comisión tipo']==='Porcentaje'?pct(p['% comisión']):'')+
-    kv('Tipo de oferta',esc(p['Tipo de oferta']||''))+kv('Condiciones del trato',esc(p['Condiciones del trato']||''))+'</div></div>'+
+    kv('Tipo de oferta',esc(p['Tipo de oferta']||''))+kv('Condiciones del trato',esc(p['Condiciones del trato']||''))+'</div></div>':'')+
+  (esAlq(p)?'<div class="sec-b"><h3>Condiciones de alquiler</h3><div class="rent">Renta: '+renta(p)+' · Comisión Briad: 1 mes de renta (la paga el propietario al colocar al inquilino)</div><div class="kv">'+
+    kv('Renta mensual','<b>'+renta(p)+'</b>')+kv('Garantía',meses(p['Garantía (meses)']))+kv('Adelanto',meses(p['Adelanto (meses)']))+kv('Contrato mínimo',meses(p['Contrato mínimo (meses)']))+
+    kv('Mantenimiento',esc(p['Mantenimiento (alquiler)']||''))+kv('Amoblado',esc(p['Amoblado']||''))+kv('Disponible desde',esc(p['Disponible desde']||''))+'</div></div>':'')+
   '<div class="sec-b"><h3>Ubicación</h3><div class="kv">'+kv('Zona / Distrito',esc(p['Zona / Distrito']||''))+kv('Urbanización / Asociación',esc(p['Urbanización / Asociación']||''))+
     kv('Dirección',esc(p['Dirección exacta']||''))+kv('Referencia',esc(p['Referencia']||''))+kv('Medidas (frente × fondo)',med(p))+kv('Área terreno',area(p['Área terreno (m²)']))+'</div></div>'+
   '<div class="sec-b"><h3>Características</h3>'+((checks.length||resumen)?'<div class="chips" style="margin-bottom:8px">'+(checks.length?checks:String(resumen||'').split(' · ')).map(function(x){return '<span>✓ '+esc(x)+'</span>'}).join('')+'</div>':'')+
@@ -272,8 +298,11 @@ function abrir(c){
   '<div class="sec-b"><h3>Copy para redes</h3>'+(p['Copy redes sociales']?
     '<div class="copy" id="cpy">'+esc(p['Copy redes sociales'])+'</div><div class="actions" style="padding:8px 0 0"><button class="btn pri" id="bCopy">📋 Copiar</button><button class="btn sec" id="bTxt">⬇ Descargar .txt</button></div>'
     :'<span class="code">Aún no hay copy para esta propiedad.</span>')+'</div>'+
-  (otros?'<div class="sec-b"><h3>Otros datos</h3><div class="kv">'+otros+'</div></div>':'');
+  (otros?'<div class="sec-b"><h3>Otros datos</h3><div class="kv">'+otros+'</div></div>':'')+
+  '<div class="sh-close"><button type="button" id="bX2">← Volver al catálogo</button></div>';
   $('sheet').innerHTML=html;$('mod').classList.add('open');document.body.style.overflow='hidden';$('sheet').scrollTop=0;
+  $('bX').onclick=cerrar;$('bX2').onclick=cerrar;
+  if(!ABIERTO){ABIERTO=true;try{history.pushState({ficha:c},'')}catch(e){}}
   if($('bCopy'))$('bCopy').onclick=function(){copiar(p['Copy redes sociales'])};
   if($('bTxt'))$('bTxt').onclick=function(){bajar(new Blob([p['Copy redes sociales']],{type:'text/plain;charset=utf-8'}),c+'_copy.txt')};
   if($('bAll'))$('bAll').onclick=function(){bajarTodas(c,this)};
@@ -289,7 +318,10 @@ function galeria(f){
   Array.prototype.forEach.call(t.children,function(x){x.onclick=function(){ver(+x.dataset.i)}});
   ver(0);
 }
-function cerrar(){$('mod').classList.remove('open');document.body.style.overflow=''}
+var ABIERTO=false;
+function ocultar(){$('mod').classList.remove('open');document.body.style.overflow='';ABIERTO=false}
+function cerrar(){if(!$('mod').classList.contains('open'))return;if(ABIERTO&&history.state&&history.state.ficha){history.back()}else{ocultar()}}
+window.addEventListener('popstate',function(){if($('mod').classList.contains('open'))ocultar()});
 $('mod').onclick=function(e){if(e.target.id==='mod')cerrar()};
 document.addEventListener('keydown',function(e){if(e.key==='Escape')cerrar()});
 
@@ -323,7 +355,8 @@ function hoja(p,f){
    '<div class="pg-h"><img class="pg-logo" src="'+LOGO+'" alt=""><div style="flex:1"><b>'+esc(p['Categoría']||p['Segmento']||'')+'</b><span>'+esc(p['Código'])+' · '+esc([p['Urbanización / Asociación'],p['Zona / Distrito']].filter(Boolean).join(' · '))+'</span></div>'+
    '<div>'+(isOpp(p)?'<span class="pg-tag hot">'+esc(p['Tipo de oferta'])+'</span>':'')+(p['Estado']?'<span class="pg-tag">'+esc(p['Estado'])+'</span>':'')+'<div class="pg-ft">Actualizado: '+hoy+'</div></div></div>'+
    (ft.length?'<img class="pg-f1" src="'+esc(img(ft[0].miniatura,1600))+'">'+(ft.length>1?'<div class="pg-f2">'+ft.slice(1).map(function(x){return '<img src="'+esc(img(x.miniatura,900))+'">'}).join('')+'</div>':''):'<div class="pg-nof">Sin fotos</div>')+
-   '<div class="pg-p"><span>Precio</span><b>'+money(p['Precio comercial'],p['Moneda'])+'</b></div>'+
+   '<div class="pg-p"><span>'+(esVta(p)?'Precio':'Alquiler')+'</span><b>'+precioTxt(p)+'</b></div>'+
+   (esAlq(p)?'<div class="pg-t" style="margin-bottom:3mm">'+fila('Garantía',meses(p['Garantía (meses)']))+fila('Adelanto',meses(p['Adelanto (meses)']))+fila('Contrato mínimo',meses(p['Contrato mínimo (meses)']))+fila('Mantenimiento',esc(p['Mantenimiento (alquiler)']||''))+fila('Amoblado',esc(p['Amoblado']||''))+fila('Disponible desde',esc(p['Disponible desde']||''))+'</div>':'')+
    '<div class="pg-t">'+fila('Medidas (frente × fondo)',medP(p))+fila('Área terreno',area(p['Área terreno (m²)']))+
      fila('Zona / Distrito',esc(p['Zona / Distrito']||''))+fila('Urbanización / Asociación',esc(p['Urbanización / Asociación']||''))+fila('Referencia',esc(p['Referencia']||''))+
      filas+fila('Situación legal',esc(p['Situación legal']||''))+fila('Documentación',esc(p['Documentación']||''))+'</div>'+
@@ -346,7 +379,7 @@ function copiar(txt){
 }
 
 /* ---------- eventos ---------- */
-['q','fSeg','fCat','fZona','fMon','fOrd'].forEach(function(id){$(id).addEventListener(id==='q'?'input':'change',render)});
+['q','fSeg','fCat','fZona','fMon','fOrd','fOp'].forEach(function(id){$(id).addEventListener(id==='q'?'input':'change',render)});
 $('bCat').onclick=function(){imprimir(filtrados(),this)};
 $('tOpp').onclick=function(){FILTRO_OPP=!FILTRO_OPP;this.classList.toggle('on',FILTRO_OPP);render()};
 cargar();
